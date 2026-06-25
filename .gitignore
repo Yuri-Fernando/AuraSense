@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.venv/
+venv/
+
+# Jupyter
+*.ipynb_checkpoints/
+.ipynb_checkpoints/
+
+# Dados (regeneráveis / potencialmente sensíveis)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Modelos treinados (regeneráveis via notebooks)
+src/models/saved/*.pkl
+src/models/saved/*.pt
+
+# Logs e temporários
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Claude Code — contexto de sessão, não é parte do projeto
+CLAUDE.md
+.claude/
+.aiox/
+.aiox-core/
+aiox-core/
+core-config.yaml
