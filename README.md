@@ -1,164 +1,363 @@
 # AuraSense
+
 ### Detecção de Presença e Atividade Humana via Sinais WiFi Passivos
 
-> *"Seu corpo distorce o campo eletromagnético ao seu redor. A IA lê essa distorção."*
+> **Seu corpo distorce o campo eletromagnético ao redor. O AuraSense transforma essa perturbação em dados.**
 
 ![Python](https://img.shields.io/badge/Python-3.10-blue?logo=python)
 ![Jupyter](https://img.shields.io/badge/Jupyter-Notebook-orange?logo=jupyter)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-red?logo=scikit-learn)
+![ESP32](https://img.shields.io/badge/ESP32-CSI-323232?logo=espressif)
 ![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow)
 ![License](https://img.shields.io/badge/Licença-MIT-green)
 
 ---
 
-## O que é
+## Status
 
-**AuraSense** é um sistema de pesquisa e portfólio que usa sinais WiFi passivos como sensor para detectar presença humana, movimento e atividade — sem câmeras, sem microfones, sem contato físico.
+🟡 **Em desenvolvimento — Pipeline RSSI funcional + evolução para CSI**
 
-O corpo humano absorve e reflete ondas de 2.4 GHz. Cada posição, cada respiração, cada movimento cria um padrão único de perturbação no campo eletromagnético do ambiente. AuraSense captura, filtra, extrai características e classifica esses padrões usando aprendizado de máquina.
+A versão atual do AuraSense possui um pipeline funcional de aquisição de RSSI, processamento digital de sinais, extração de features, classificação com Machine Learning e inferência em tempo real.
 
-**Pipeline completo de P&D:**
-```
-Sinal WiFi → Coleta (RSSI/CSI) → Filtros Digitais → Features → ML → Inferência Real-Time
+A validação inicial foi realizada com **dados reais coletados em ambiente doméstico**, atingindo **91,7% de acurácia na detecção de movimento utilizando RSSI**.
+
+A próxima etapa envolve a integração da aquisição de **CSI utilizando ESP32**, além de evolução do modelo, expansão do dataset e desenvolvimento de novas interfaces de monitoramento.
+
+---
+
+## Sobre o projeto
+
+**AuraSense** é um sistema de pesquisa aplicada para explorar **WiFi Sensing**, utilizando sinais de rádio presentes no ambiente como fonte de informação para detectar presença e atividade humana sem depender de câmeras, microfones ou sensores físicos dedicados.
+
+O projeto investiga como alterações na propagação do sinal WiFi provocadas pela presença e movimentação de pessoas podem ser capturadas, processadas e classificadas utilizando **Processamento Digital de Sinais (DSP)** e **Machine Learning**.
+
+O pipeline foi estruturado de ponta a ponta:
+
+```text
+WiFi Signal
+    ↓
+RSSI / CSI
+    ↓
+Signal Collection
+    ↓
+Digital Filtering
+    ↓
+Sliding Windows
+    ↓
+Feature Engineering
+    ↓
+Machine Learning
+    ↓
+Real-Time Inference
 ```
 
 ---
 
-## Por que isso importa — Aplicações Reais
+## Objetivo
 
-| Domínio | Aplicação | Status técnico |
-|---------|-----------|----------------|
-| **Smart Home** | Automação de iluminação/HVAC sem sensores extras | ✅ Com RSSI+movimento |
-| **Saúde Domiciliar** | Monitoramento de idosos — queda, imobilidade anormal | ✅ 98% detecção de queda (ESP32) |
-| **Segurança** | Detecção de intrusão sem câmeras (privacidade preservada) | ✅ 97% presença (ESP32) |
-| **Eficiência Energética** | Ocupação de sala → controle de AC/iluminação automático | ✅ Com movimento RSSI |
-| **Saúde (Pesquisa)** | Frequência respiratória e cardíaca sem contato | 🔬 CSI + 30s integração |
-| **Cidades Inteligentes** | Contagem de ocupação em espaços públicos | 🔬 90%+ com 1–5 pessoas |
-| **Reabilitação** | Análise de marcha e reconhecimento de atividade | 🔬 93% atividade (literatura) |
+O objetivo do AuraSense é desenvolver uma arquitetura modular para experimentação com **sensing por WiFi**, permitindo substituir a fonte de aquisição sem reescrever as demais etapas do pipeline.
+
+A implementação atual utiliza RSSI coletado por interfaces WiFi convencionais e possui uma camada de aquisição preparada para receber **CSI de ESP32** em uma etapa posterior.
 
 ---
 
-## Resultados Alcançados neste Projeto
+## Funcionalidades
 
-Com dados reais coletados em ambiente doméstico (rede Laetare 2G, 2.4 GHz):
+### Coleta
 
-```
-Dados coletados:   154 samples | 76 empty + 78 person | 2 Hz via netsh Windows
-Efeito medido:     RSSI empty = -44 dBm (σ=0) vs person = -36 a -52 dBm (σ=4.58)
-Razão de variância: 20 bilhões × — sinal claramente discriminativo
-Acurácia (RF):     91.7% de detecção de movimento por RSSI puro
-Backtest sintético: 95% (valida que o pipeline é correto)
-```
+* Coleta de RSSI utilizando `netsh` no Windows;
+* Parser compatível com saída PT-BR e EN;
+* Abstração `DataSource` para desacoplamento da origem dos dados;
+* Coletor preparado para futura aquisição de CSI via ESP32;
+* Suporte planejado para outras fontes de aquisição.
 
-**Features mais discriminativas:** `mean_abs_diff`, `diff_std`, `zero_crossings` — todas capturam a variação temporal característica do corpo humano em movimento.
+### Processamento de sinais
 
----
+* Remoção de outliers;
+* Normalização;
+* Filtro Butterworth;
+* Filtro Savitzky-Golay;
+* Análise de variância local;
+* Janelamento temporal;
+* Análise espectral utilizando FFT.
 
-## Arquitetura do Sistema
+### Feature Engineering
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                         AuraSense                               │
-├───────────────┬─────────────────────────────────────────────────┤
-│  CAMADA 1     │  Coleta de Sinal                                 │
-│  collection/  │  • RSSIScanner (Windows netsh, 2 Hz)            │
-│               │  • WifiMetricsCollectorV2 (PT-BR + EN, bilíngue)│
-│               │  • ESP32CSICollector [🔌 futuro] (100 Hz, 52 SC) │
-│               │  • DataSource (ABC — troca sensor em 1 linha)    │
-├───────────────┼─────────────────────────────────────────────────┤
-│  CAMADA 2     │  Pré-processamento                               │
-│  preprocessing│  • clean_signal: remoção de outliers (IQR/zscore)│
-│               │  • butter_lowpass_filter: corte a 0.8–2 Hz      │
-│               │  • savitzky_golay: suavização preservando picos  │
-│               │  • variance_filter: detector de atividade local  │
-│               │  • sliding_windows: janelamento temporal         │
-├───────────────┼─────────────────────────────────────────────────┤
-│  CAMADA 3     │  Extração de Features (35 features total)        │
-│  features/    │  • Statistical: mean, std, skewness, kurtosis... │
-│               │  • Spectral: FFT por banda (resp/mov/ruído), FFT │
-│               │  • Temporal: Hjorth, autocorrelação, diff stats  │
-├───────────────┼─────────────────────────────────────────────────┤
-│  CAMADA 4     │  Modelos                                         │
-│  models/      │  • ThresholdDetector: baseline por variância     │
-│               │  • PresenceClassifier: RandomForest + GBM        │
-│               │  • Pipeline sklearn (StandardScaler → estimator) │
-├───────────────┼─────────────────────────────────────────────────┤
-│  CAMADA 5     │  Inferência Real-Time                            │
-│  inference/   │  • RealtimeEngine: buffer deslizante, callback   │
-│               │  • on_prediction: ícone + barra de progresso     │
-└───────────────┴─────────────────────────────────────────────────┘
+O pipeline atual possui **35 features**, organizadas em três grupos:
 
-SENSORES SUPORTADOS:
-  Agora:    PC/Laptop WiFi → RSSI via netsh (Windows) ou iwconfig (Linux)
-  Futuro:   2× ESP32 → CSI (52 subportadoras × amplitude + fase) via serial USB
-```
+* **Estatísticas:** média, desvio padrão, skewness, kurtosis e outras medidas;
+* **Espectrais:** características derivadas da FFT e bandas de frequência;
+* **Temporais:** Hjorth parameters, autocorrelação e estatísticas de diferenças.
+
+### Machine Learning
+
+* Threshold-based baseline;
+* Random Forest;
+* Gradient Boosting;
+* StandardScaler;
+* Pipeline do scikit-learn;
+* Avaliação por métricas de classificação;
+* Feature importance.
+
+### Inferência
+
+* Buffer deslizante;
+* Processamento contínuo;
+* Classificação em tempo real;
+* Callback de previsão;
+* Indicadores visuais do resultado.
 
 ---
 
-## Estrutura de Pastas
+## Resultados Atuais
 
+Os primeiros experimentos utilizaram **dados reais coletados em ambiente doméstico**, com amostras de RSSI obtidas a partir de uma rede WiFi de 2,4 GHz.
+
+```text
+Samples:              154
+Classes:              76 empty / 78 person
+Sampling rate:        2 Hz
+RSSI empty:           -44 dBm
+RSSI person:          -36 a -52 dBm
+Random Forest:        91.7% accuracy
+Synthetic backtest:   95% accuracy
 ```
+
+As features que apresentaram maior poder discriminativo nesse experimento foram:
+
+```text
+mean_abs_diff
+diff_std
+zero_crossings
+```
+
+Essas variáveis capturam principalmente alterações temporais associadas ao movimento.
+
+> **Importante:** o resultado de 91,7% refere-se ao experimento realizado com o conjunto de dados coletado para este projeto. Não representa desempenho universal do método em diferentes ambientes.
+
+---
+
+## Limitação da Versão RSSI
+
+A versão atual utiliza RSSI, que fornece uma representação relativamente limitada do canal WiFi.
+
+Por isso, o escopo atual concentra-se principalmente em **detecção de movimento e variações de atividade**, enquanto capacidades mais sofisticadas, como presença parada, sinais vitais ou estimativa de pose, dependem de informações mais ricas obtidas através de CSI.
+
+Essa separação também aparece na arquitetura do RuView, que utiliza RSSI como caminho de sensing mais simples e CSI para tarefas mais avançadas de percepção do ambiente.
+
+---
+
+## Arquitetura
+
+O AuraSense está dividido em cinco camadas:
+
+```text
+┌─────────────────────────────────────────────────────────┐
+│                      AuraSense                          │
+├─────────────────┬───────────────────────────────────────┤
+│ CAMADA 1        │ Coleta de Sinal                       │
+│ collection/     │ RSSI / CSI / DataSource              │
+├─────────────────┼───────────────────────────────────────┤
+│ CAMADA 2        │ Pré-processamento                     │
+│ preprocessing/  │ limpeza / filtros / windowing       │
+├─────────────────┼───────────────────────────────────────┤
+│ CAMADA 3        │ Feature Engineering                   │
+│ features/       │ estatísticas / espectrais / temporais│
+├─────────────────┼───────────────────────────────────────┤
+│ CAMADA 4        │ Machine Learning                      │
+│ models/         │ baseline / RF / GBM                  │
+├─────────────────┼───────────────────────────────────────┤
+│ CAMADA 5        │ Inferência                            │
+│ inference/      │ realtime engine / callbacks          │
+└─────────────────┴───────────────────────────────────────┘
+```
+
+A arquitetura foi desenhada para permitir a substituição da fonte de sensing mantendo as etapas downstream do pipeline.
+
+---
+
+## Fonte de Dados
+
+### RSSI — disponível atualmente
+
+```text
+PC / Laptop WiFi
+       ↓
+Windows netsh
+       ↓
+RSSI
+       ↓
+AuraSense Pipeline
+```
+
+### CSI — em desenvolvimento
+
+```text
+ESP32 #1
+   ↓
+WiFi transmission
+   ↓
+ESP32 #2
+   ↓
+CSI extraction
+   ↓
+Serial / CSV
+   ↓
+AuraSense Pipeline
+```
+
+O módulo ESP32 já possui firmware TX/RX e uma bridge serial documentados, permitindo evoluir a aquisição sem alterar as demais camadas do pipeline.
+
+---
+
+## Módulo ESP32 — Evolução para CSI
+
+A arquitetura possui um módulo experimental para substituir a aquisição RSSI por **Channel State Information (CSI)**.
+
+### Hardware
+
+* 2 × ESP32 DevKit V1;
+* 2 × cabos USB;
+* Um ESP32 configurado como transmissor;
+* Um ESP32 configurado como receptor.
+
+### Firmware
+
+```text
+esp32_module/
+└── firmware/
+    ├── tx/
+    │   └── csi_transmitter.ino
+    └── rx/
+        └── csi_receiver.ino
+```
+
+### Bridge
+
+```bash
+python esp32_module/bridge/serial_bridge.py --port COM3 --duration 60
+```
+
+A ideia é permitir a troca da fonte de aquisição sem modificar as etapas de filtragem, feature engineering, modelagem e inferência:
+
+```python
+# RSSI
+from src.collection.rssi_scanner_v2 import WifiMetricsCollectorV2
+collector = WifiMetricsCollectorV2()
+
+# CSI
+from src.collection.esp32_collector import ESP32CSICollector
+collector = ESP32CSICollector(port="COM3")
+```
+
+A interface `DataSource` foi criada justamente para esse desacoplamento.
+
+---
+
+## Processamento de Sinais
+
+O pipeline atual utiliza filtros digitais para reduzir ruído e destacar componentes relevantes do sinal.
+
+### Etapas
+
+```text
+Raw Signal
+    ↓
+Outlier Removal
+    ↓
+Butterworth Low-Pass
+    ↓
+Savitzky-Golay
+    ↓
+Variance Analysis
+    ↓
+Sliding Window
+    ↓
+FFT / Feature Extraction
+```
+
+### Componentes utilizadas
+
+* **Butterworth:** filtragem passa-baixa;
+* **Savitzky-Golay:** suavização preservando características locais;
+* **Variance Filter:** identificação de alterações de atividade;
+* **FFT:** análise das componentes espectrais;
+* **Sliding Windows:** transformação do fluxo contínuo em amostras classificáveis.
+
+---
+
+## Estrutura do Projeto
+
+```text
 AuraSense/
+│
 ├── notebooks/
-│   ├── 01_coleta_v2.ipynb      ← NOTEBOOK PRINCIPAL (use este)
-│   ├── 01_coleta_rssi.ipynb    ← V1 (referência histórica)
+│   ├── 01_coleta_v2.ipynb
+│   ├── 01_coleta_rssi.ipynb
 │   ├── 02_processamento_sinal.ipynb
 │   ├── 03_features_e_modelos.ipynb
 │   └── 04_inferencia_realtime.ipynb
 │
 ├── src/
 │   ├── collection/
-│   │   ├── base_collector.py   ← DataSource ABC + SignalSample
-│   │   ├── rssi_scanner.py     ← V1 (inglês, mantido como referência)
-│   │   ├── rssi_scanner_v2.py  ← V2 (bilíngue PT-BR+EN, ativo)
-│   │   └── esp32_collector.py  ← Módulo futuro (documentado e pronto)
+│   │   ├── base_collector.py
+│   │   ├── rssi_scanner.py
+│   │   ├── rssi_scanner_v2.py
+│   │   └── esp32_collector.py
 │   │
 │   ├── preprocessing/
-│   │   ├── cleaner.py          ← Remoção de outliers, normalização
-│   │   ├── filters.py          ← Butterworth, Savitzky-Golay, variância
-│   │   └── windowing.py        ← Sliding windows com labels
+│   │   ├── cleaner.py
+│   │   ├── filters.py
+│   │   └── windowing.py
 │   │
 │   ├── features/
-│   │   ├── statistical.py      ← 15 features estatísticas
-│   │   ├── spectral.py         ← 12 features espectrais (FFT)
-│   │   ├── temporal.py         ← 8 features temporais (Hjorth, autocorr)
-│   │   └── pipeline.py         ← extract_all + windows_to_feature_matrix
+│   │   ├── statistical.py
+│   │   ├── spectral.py
+│   │   ├── temporal.py
+│   │   └── pipeline.py
 │   │
 │   ├── models/
-│   │   ├── baseline.py         ← ThresholdDetector por variância
-│   │   └── classical.py        ← PresenceClassifier (RF, GBM)
+│   │   ├── baseline.py
+│   │   └── classical.py
 │   │
 │   └── inference/
-│       └── realtime_engine.py  ← Motor de inferência contínua
+│       └── realtime_engine.py
 │
 ├── esp32_module/
 │   ├── firmware/
-│   │   ├── tx/csi_transmitter.ino   ← ESP32 TX (envia pacotes UDP)
-│   │   └── rx/csi_receiver.ino      ← ESP32 RX (extrai CSI, serial CSV)
+│   │   ├── tx/
+│   │   └── rx/
 │   └── bridge/
-│       └── serial_bridge.py         ← CLI: lê serial, salva CSV
+│       └── serial_bridge.py
 │
 ├── data/
-│   ├── raw/                    ← Sessões coletadas (gitignored)
-│   └── processed/              ← Features extraídas (gitignored)
+│   ├── raw/
+│   └── processed/
 │
-└── docs/
-    ├── teoria_csi_rssi.md      ← Física do WiFi sensing, OFDM, multipath
-    ├── calibracao.md           ← Protocolo de calibração e posicionamento
-    ├── referencias.md          ← 6 papers acadêmicos + ferramentas
-    ├── por_que_rssi_puro_nao_funciona.md
-    └── wifi_sensing_deep_dive.md ← Estado da arte, hardware ecosystem
+├── docs/
+│   ├── teoria_csi_rssi.md
+│   ├── calibracao.md
+│   ├── referencias.md
+│   ├── por_que_rssi_puro_nao_funciona.md
+│   └── wifi_sensing_deep_dive.md
+│
+├── requirements.txt
+├── environment.yml
+└── README.md
 ```
+
+A estrutura atual separa aquisição, processamento, features, modelos e inferência, além de manter o módulo ESP32 isolado da aplicação principal.
 
 ---
 
-## Início Rápido
+## Como Executar
 
-### Pré-requisitos
+### Requisitos
 
-- Python 3.10+
-- Windows 10/11 com adaptador WiFi conectado (para coleta real)
-- Jupyter Lab ou Jupyter Notebook
+* Python 3.10+
+* Windows 10/11 para coleta RSSI real;
+* Adaptador WiFi conectado;
+* Jupyter Notebook ou JupyterLab.
 
 ### Instalação
 
@@ -166,204 +365,220 @@ AuraSense/
 git clone https://github.com/Yuri-Fernando/AuraSense.git
 cd AuraSense
 
-# Opção A — pip
 pip install -r requirements.txt
+```
 
-# Opção B — conda
+Ou utilizando Conda:
+
+```bash
 conda env create -f environment.yml
 conda activate aurasense
+```
 
-# Iniciar Jupyter
+Inicialize o Jupyter:
+
+```bash
 jupyter lab
 ```
 
-### Usar o notebook principal
+---
 
-```
+## Notebook Principal
+
+O fluxo recomendado para avaliação da versão RSSI é:
+
+```text
 notebooks/01_coleta_v2.ipynb
 ```
 
-Execute célula por célula:
+### Etapas do notebook
 
-| Célula | O que faz |
-|--------|-----------|
-| 0 — Setup | Importações e configuração de paths |
-| 1 — Diagnóstico | Detecta automaticamente o sistema e faz parse do WiFi |
-| 2 — Backtest | Valida o pipeline com dados sintéticos (95% acurácia) |
-| 3 — ML no Backtest | Confirma que Random Forest funciona no backtest |
-| 4 — Coleta Real | Guia interativo: empty → pressiona Enter → person |
-| 5 — Visualização | Compara os sinais das duas classes |
-| 6 — Análise Espectral | FFT, variância local, seleciona melhor métrica |
-| 7 — ML Real | Treina, avalia, matriz de confusão, feature importance |
-| 8 — Diagnóstico Final | Resumo do que é detectável com este hardware |
-
-**Resultado esperado com WiFi doméstico:** 85–95% de acurácia para detecção de **movimento** (não presença parada).
+| Etapa             | Função                                |
+| ----------------- | ------------------------------------- |
+| Setup             | Inicialização e configuração          |
+| Diagnóstico       | Detecção do sistema e parsing do WiFi |
+| Backtest          | Validação com dados sintéticos        |
+| ML Backtest       | Avaliação do pipeline                 |
+| Coleta Real       | Aquisição de dados                    |
+| Visualização      | Comparação entre classes              |
+| Análise Espectral | FFT e análise de variância            |
+| ML Real           | Treinamento e avaliação               |
+| Diagnóstico       | Resumo dos resultados                 |
 
 ---
 
-## Módulo ESP32 — Próximo Passo
+## Tecnologias
 
-Com 2× ESP32 (~R$80 no Mercado Livre), o sistema sobe de RSSI para CSI:
-
-```
-RSSI puro (agora):     1 número × 2 Hz  →  detecta movimento grosseiro
-ESP32 CSI (próximo):  104 números × 100 Hz  →  detecta pessoa parada, respiração, atividade
-```
-
-**Hardware necessário:**
-- 2× ESP32 DevKit V1 (qualquer fabricante)
-- 2× cabo USB
-- Posicionar um em cada lado do ambiente a monitorar
-
-**Como ativar:**
-
-1. Gravar o firmware:
-   ```
-   esp32_module/firmware/tx/  → ESP32 #1 (transmissor)
-   esp32_module/firmware/rx/  → ESP32 #2 (receptor)
-   ```
-
-2. Rodar a bridge serial:
-   ```bash
-   python esp32_module/bridge/serial_bridge.py --port COM3 --duration 60
-   ```
-
-3. **Trocar 1 linha no notebook:**
-   ```python
-   # ANTES:
-   from src.collection.rssi_scanner_v2 import WifiMetricsCollectorV2
-   collector = WifiMetricsCollectorV2()
-
-   # DEPOIS:
-   from src.collection.esp32_collector import ESP32CSICollector
-   collector = ESP32CSICollector(port='COM3')
-   ```
-
-Todo o resto do pipeline (filtros, features, modelo, inferência) permanece igual.
+| Categoria        | Tecnologias                                      |
+| ---------------- | ------------------------------------------------ |
+| Linguagem        | Python 3.10                                      |
+| Data Science     | NumPy · Pandas                                   |
+| DSP              | SciPy · FFT · Butterworth · Savitzky-Golay       |
+| Machine Learning | scikit-learn · Random Forest · Gradient Boosting |
+| Visualização     | Matplotlib · Seaborn                             |
+| Notebooks        | Jupyter                                          |
+| Aquisição        | Windows `netsh` · pyserial                       |
+| Hardware         | ESP32                                            |
+| Firmware         | Arduino C++ · ESP-IDF WiFi API                   |
 
 ---
 
-## Processamento de Sinal — O que acontece nos filtros
+## O que este projeto demonstra
 
-O corpo humano interage com WiFi em bandas de frequência específicas:
-
-```
-0.1 – 0.5 Hz  → Respiração (expansão torácica ~3–5 cm)
-0.5 – 2.0 Hz  → Micro-movimentos (postura, tremor)
-2.0 – 5.0 Hz  → Caminhada, gestos
-5.0+ Hz       → Ruído de hardware, interferência
-```
-
-O pipeline aplica:
-1. **Butterworth lowpass (0.8 Hz)** — isola componentes de respiração/micro-mov
-2. **Savitzky-Golay** — suaviza preservando picos de amplitude
-3. **Variance filter** — janela deslizante de variância local (indicador de atividade)
-4. **FFT** — identifica frequências dominantes por classe
-
-Com ESP32 CSI, cada uma das 52 subportadoras é filtrada independentemente — multiplicando por 52 o poder discriminativo do pipeline.
+* Processamento Digital de Sinais aplicado a dados reais;
+* WiFi Sensing;
+* Aquisição e processamento de RSSI;
+* Preparação para aquisição de CSI;
+* Engenharia de features estatísticas, temporais e espectrais;
+* Análise no domínio do tempo e frequência;
+* Machine Learning aplicado a sinais;
+* Construção de pipelines modulares;
+* Inferência em tempo real;
+* Integração Python + sistemas embarcados;
+* ESP32 e aquisição de sinais;
+* Abstração de fontes de dados;
+* Integração entre Engenharia Elétrica e Ciência da Computação.
 
 ---
 
-## Stack Técnica
+## Engenharia Elétrica + Ciência da Computação
 
-| Componente | Tecnologia |
-|-----------|------------|
-| Coleta de sinal | `subprocess` (netsh), `pyserial` (ESP32), `scapy` (monitor mode) |
-| Processamento numérico | `numpy`, `scipy.signal` |
-| Filtros digitais | `scipy.signal.butter`, `scipy.signal.savgol_filter` |
-| Machine Learning | `scikit-learn` (RandomForestClassifier, StandardScaler, Pipeline) |
-| Análise de dados | `pandas`, `matplotlib`, `seaborn` |
-| Notebooks | `jupyter lab` |
-| Firmware ESP32 | Arduino C++ + ESP-IDF WiFi API |
+O AuraSense está diretamente na interseção entre duas áreas.
 
----
+### Engenharia Elétrica
 
-## Estado da Arte — O que é possível com hardware mais avançado
+* Propagação de ondas eletromagnéticas;
+* Multipath;
+* OFDM;
+* Subportadoras WiFi;
+* Filtros digitais;
+* Antenas;
+* Processamento de sinais;
+* Efeito Doppler.
 
-| Capacidade | Acurácia | Hardware | Paper |
-|-----------|----------|----------|-------|
-| Detecção de presença parada | 97–99% | ESP32 | Palipana et al., 2018 |
-| Reconhecimento de atividade (7 classes) | 96% | Intel 5300 | CARM, Wang et al., 2014 |
-| Frequência respiratória (erro <0.5 rpm) | — | Roteador doméstico | Liu et al., 2015 |
-| Contagem de pessoas (1–5) | 90%+ | ESP32 duplo | Liu et al., 2019 |
-| Detecção de queda | 98% | ESP32 | Palipana et al., 2018 |
-| Reconhecimento de gesto (9 tipos) | 94% | Intel 5300 | WiSee, UW 2013 |
-| Localização indoor | ~30 cm | MIMO 3×3 | FILA, 2022 |
-| Reconstrução de esqueleto 2D | — | Radar 60 GHz | RF-Pose, MIT 2018 |
+### Ciência da Computação
 
-Todos os resultados acima são com hardware de consumo e open-source, não laboratórios especializados.
+* Machine Learning;
+* Feature Engineering;
+* Classificação;
+* Processamento de dados;
+* Arquitetura modular;
+* Sistemas em tempo real;
+* Inferência contínua;
+* Visualização e experimentação.
 
----
-
-## Engenharia Elétrica + Ciência da Computação — A Convergência
-
-WiFi sensing é um exemplo perfeito de onde essas duas áreas são inseparáveis:
-
-**Da Engenharia Elétrica:**
-- Física da propagação de ondas eletromagnéticas (Maxwell, Friis)
-- Teoria de OFDM e subportadoras (802.11n)
-- Filtros analógicos e digitais (Butterworth, Chebyshev)
-- Teoria da modulação e demodulação
-- Antenas e padrões de irradiação
-- Efeito Doppler aplicado a RF
-
-**Da Ciência da Computação:**
-- Algoritmos de aprendizado de máquina (Random Forest, SVM, LSTM)
-- Processamento digital de sinais (FFT, janelamento, feature engineering)
-- Engenharia de software modular (abstração DataSource)
-- Sistemas em tempo real (buffers deslizantes, latência de inferência)
-- Análise de dados e visualização
-
-**O que nenhuma área faz sozinha:**
-Um engenheiro elétrico sem ML vê um sinal ruidoso e não sabe o que classificar. Um cientista da computação sem entender multipath OFDM não sabe por que o modelo falha. A solução só existe na interseção.
+O objetivo do projeto é justamente explorar essa interseção de forma experimental e reproduzível.
 
 ---
 
-## Referências Acadêmicas
+## Aplicações Potenciais
 
-1. **Halperin et al. (2011)** — Tool Release: Gathering 802.11n Traces with CSI. *ACM SIGCOMM*
-2. **Wang et al. (2014)** — CARM: Activity Recognition via Compressive Sensing. *IEEE TMC*
-3. **Liu et al. (2015)** — Vital Sign Monitoring via Off-the-Shelf WiFi. *ACM MobiSys*
-4. **Zhu et al. (2015)** — R-TTWD: Through-the-Wall Detection (97%). *IEEE TMC*
-5. **Zhao et al. (2018)** — RF-Pose: Human Skeleton Through Walls. *IEEE CVPR*
-6. **Yang et al. (2023)** — SenseFi: Deep Learning WiFi Sensing Benchmark. *Patterns*
+O WiFi Sensing possui aplicações potenciais em diferentes contextos, mas cada aplicação exige validação específica, hardware e datasets apropriados.
 
-**Ferramentas Open Source:**
-- [ESP32 CSI Toolkit](https://github.com/ESP32-Musings/ESP32-CSI-Tool) — Abdullah G. Hasan
-- [Nexmon CSI](https://github.com/seemoo-lab/nexmon_csi) — SEEMOO Lab, TU Darmstadt
-- [SenseFi Benchmark](https://github.com/xyanchen/WiFi-CSI-Sensing-Benchmark) — Yang et al.
+Entre as possibilidades investigadas no projeto estão:
+
+* Smart Home;
+* Monitoramento de ocupação;
+* Detecção de movimento;
+* Automação baseada em presença;
+* Segurança não baseada em câmeras;
+* Monitoramento ambiental;
+* Sistemas assistivos;
+* Pesquisa em sinais fisiológicos;
+* Cidades inteligentes;
+* Reconhecimento de atividades.
+
+> As aplicações acima representam **direções de pesquisa e possíveis extensões**, não resultados já validados pelo AuraSense.
+
+---
+
+## Relação com Trabalhos de Referência
+
+O projeto utiliza como referência o ecossistema de pesquisa em **WiFi Sensing e CSI**, incluindo ferramentas e trabalhos acadêmicos relacionados à extração de CSI, reconhecimento de atividade, sinais vitais e percepção do ambiente.
+
+O **RuView**, por exemplo, utiliza uma arquitetura de sensing baseada em CSI e mantém também um caminho RSSI para detecção mais simples de presença e movimento. Sua documentação atual diferencia explicitamente as capacidades de RSSI e CSI e utiliza uma arquitetura modular para coleta, processamento e visualização.
+
+O AuraSense segue uma filosofia semelhante de **separação entre aquisição, processamento, modelagem e inferência**, mas mantém uma implementação própria voltada à experimentação com Python, DSP, Machine Learning e ESP32.
+
+---
+
+## Estado da Arte
+
+O repositório mantém referências a trabalhos acadêmicos e ferramentas relacionadas a WiFi Sensing, incluindo:
+
+* Halperin et al. — CSI em redes 802.11n;
+* Wang et al. — reconhecimento de atividades;
+* Liu et al. — monitoramento de sinais vitais;
+* RF-Pose;
+* SenseFi;
+* ESP32 CSI Toolkit;
+* Nexmon CSI.
+
+Os resultados apresentados nessa literatura devem ser interpretados como **referências externas**, não como desempenho do AuraSense.
 
 ---
 
 ## Roadmap
 
-- [x] Estrutura modular com abstração DataSource
-- [x] Coletor RSSI bilíngue (Windows PT-BR + EN)
-- [x] Pipeline de filtros digitais (Butterworth, Savitzky-Golay)
-- [x] 35 features estatísticas + espectrais + temporais
-- [x] Random Forest com 91.7% em dados reais
-- [x] Módulo ESP32 documentado (firmware + bridge)
-- [x] Motor de inferência real-time
-- [x] Documentação técnica de nível pesquisa
-- [ ] Integração ESP32 CSI (hardware pendente)
-- [ ] Modelo LSTM para séries temporais CSI
-- [ ] Phase sanitization para CSI bruto
-- [ ] Dashboard Streamlit em tempo real
-- [ ] Deploy edge em Raspberry Pi 4 + Nexmon
-- [ ] Dataset multi-ambiente para benchmarking
-- [ ] Publicação em IEEE Sensors ou similar
+### Concluído
+
+* [x] Estrutura modular com abstração `DataSource`
+* [x] Coletor RSSI bilíngue PT-BR / EN
+* [x] Pipeline de filtros digitais
+* [x] 35 features estatísticas, espectrais e temporais
+* [x] Random Forest com 91,7% no experimento real
+* [x] Módulo ESP32 documentado
+* [x] Firmware TX/RX
+* [x] Serial bridge
+* [x] Motor de inferência em tempo real
+* [x] Documentação técnica
+
+### Em desenvolvimento / planejado
+
+* [ ] Integração completa da aquisição ESP32 CSI
+* [ ] Dataset com múltiplos ambientes
+* [ ] Avaliação mais robusta de generalização
+* [ ] Modelos para séries temporais, incluindo LSTM
+* [ ] Phase sanitization para CSI
+* [ ] Dashboard Streamlit em tempo real
+* [ ] Execução em edge device
+* [ ] Benchmark entre RSSI e CSI
+* [ ] Avaliação em diferentes configurações de ambiente
+
+A integração CSI, LSTM, dashboard, edge deployment e dataset multiambiente já fazem parte do roadmap do projeto original.
+
+---
+
+## Limitações Atuais
+
+* RSSI possui resolução limitada para sensing avançado;
+* A coleta atual depende do ambiente e do adaptador WiFi;
+* O dataset experimental ainda é pequeno;
+* Resultados podem variar conforme posicionamento, obstáculos, pessoas e configuração da rede;
+* A validação atual está concentrada principalmente em detecção de movimento;
+* CSI ainda está em fase de integração;
+* Não há validação clínica ou aplicação médica no escopo atual.
 
 ---
 
 ## Licença
 
-MIT License — uso livre para pesquisa e portfólio. Cite o projeto se usar em trabalho acadêmico.
+MIT License — uso livre para pesquisa e portfólio.
+
+Para utilização em trabalhos acadêmicos, cite este repositório e as referências utilizadas pelo projeto.
 
 ---
 
 ## Autor
 
-**Yuri Fernando**
-Engenharia Elétrica | Processamento de Sinais | IA Aplicada
+**Yuri Fernando Dubbern**
 
-> Este projeto é portfólio de pesquisa aplicada. O objetivo é dominar o stack completo — desde a física do sinal até o modelo em produção.
+Engenharia Elétrica · Ciência da Computação · Processamento de Sinais · Machine Learning · IoT
+
+[LinkedIn](https://www.linkedin.com/in/yuridubbern) · [GitHub](https://github.com/Yuri-Fernando) · [Lattes](http://lattes.cnpq.br/7151392692642166) · [Linktree](https://linktr.ee/yuri.f.dubbern)
+
+---
+
+> **AuraSense é um projeto de pesquisa aplicada em evolução.**
+>
+> O objetivo é explorar o pipeline completo — da aquisição do sinal e processamento físico até a classificação por Machine Learning e inferência em tempo real.
