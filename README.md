@@ -586,6 +586,4 @@ Sistemas Embarcados · Projeto de Hardware · Pesquisa e Desenvolvimento
 
 ## Licença
 
-Sem licença definida no repositório; todos os direitos reservados ao autor. (A versão anterior deste README citava "MIT License — uso livre para pesquisa e portfólio", mas não há arquivo `LICENSE` no repositório.)
-
-Para utilização em trabalhos acadêmicos, cite este repositório e as referências utilizadas pelo projeto.
+MIT — ver [LICENSE](LICENSE).
