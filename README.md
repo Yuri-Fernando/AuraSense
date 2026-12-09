@@ -1,6 +1,6 @@
-# AuraSense
+# 📡 AuraSense — detecção de presença e atividade humana via sinais WiFi passivos (RSSI → CSI)
 
-### Detecção de Presença e Atividade Humana via Sinais WiFi Passivos
+### Python · NumPy/SciPy (DSP) · scikit-learn · Jupyter · ESP32 (CSI) · IoT
 
 > **Seu corpo distorce o campo eletromagnético ao redor. O AuraSense transforma essa perturbação em dados.**
 
@@ -9,7 +9,7 @@
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-ML-red?logo=scikit-learn)
 ![ESP32](https://img.shields.io/badge/ESP32-CSI-323232?logo=espressif)
 ![Status](https://img.shields.io/badge/Status-Em%20Desenvolvimento-yellow)
-![License](https://img.shields.io/badge/Licença-MIT-green)
+![License](https://img.shields.io/badge/licen%C3%A7a-n%C3%A3o%20definida-4a5563)
 
 ---
 
@@ -25,7 +25,7 @@ A próxima etapa envolve a integração da aquisição de **CSI utilizando ESP32
 
 ---
 
-## Sobre o projeto
+## Descrição / Contexto
 
 **AuraSense** é um sistema de pesquisa aplicada para explorar **WiFi Sensing**, utilizando sinais de rádio presentes no ambiente como fonte de informação para detectar presença e atividade humana sem depender de câmeras, microfones ou sensores físicos dedicados.
 
@@ -53,7 +53,7 @@ Real-Time Inference
 
 ---
 
-## Objetivo
+## 🎯 Objetivo
 
 O objetivo do AuraSense é desenvolver uma arquitetura modular para experimentação com **sensing por WiFi**, permitindo substituir a fonte de aquisição sem reescrever as demais etapas do pipeline.
 
@@ -61,7 +61,7 @@ A implementação atual utiliza RSSI coletado por interfaces WiFi convencionais 
 
 ---
 
-## Funcionalidades
+## ⚙️ Funcionalidades
 
 ### Coleta
 
@@ -109,7 +109,7 @@ O pipeline atual possui **35 features**, organizadas em três grupos:
 
 ---
 
-## Resultados Atuais
+## 📊 Resultados Atuais
 
 Os primeiros experimentos utilizaram **dados reais coletados em ambiente doméstico**, com amostras de RSSI obtidas a partir de uma rede WiFi de 2,4 GHz.
 
@@ -147,7 +147,7 @@ Essa separação também aparece na arquitetura do RuView, que utiliza RSSI como
 
 ---
 
-## Arquitetura
+## 🏗️ Arquitetura
 
 O AuraSense está dividido em cinco camadas:
 
@@ -286,7 +286,7 @@ FFT / Feature Extraction
 
 ---
 
-## Estrutura do Projeto
+## 📁 Estrutura do repositório
 
 ```text
 AuraSense/
@@ -350,7 +350,7 @@ A estrutura atual separa aquisição, processamento, features, modelos e inferê
 
 ---
 
-## Como Executar
+## ▶️ Como rodar localmente
 
 ### Requisitos
 
@@ -407,7 +407,7 @@ notebooks/01_coleta_v2.ipynb
 
 ---
 
-## Tecnologias
+## 🛠️ Tecnologias
 
 | Categoria        | Tecnologias                                      |
 | ---------------- | ------------------------------------------------ |
@@ -471,7 +471,7 @@ O objetivo do projeto é justamente explorar essa interseção de forma experime
 
 ---
 
-## Aplicações Potenciais
+## 🚀 Aplicações Potenciais
 
 O WiFi Sensing possui aplicações potenciais em diferentes contextos, mas cada aplicação exige validação específica, hardware e datasets apropriados.
 
@@ -518,7 +518,7 @@ Os resultados apresentados nessa literatura devem ser interpretados como **refer
 
 ---
 
-## Roadmap
+## 🗺️ Roadmap
 
 ### Concluído
 
@@ -549,7 +549,7 @@ A integração CSI, LSTM, dashboard, edge deployment e dataset multiambiente já
 
 ---
 
-## Limitações Atuais
+## ⚠️ Limitações Atuais
 
 * RSSI possui resolução limitada para sensing avançado;
 * A coleta atual depende do ambiente e do adaptador WiFi;
@@ -561,24 +561,31 @@ A integração CSI, LSTM, dashboard, edge deployment e dataset multiambiente já
 
 ---
 
-## Licença
-
-MIT License — uso livre para pesquisa e portfólio.
-
-Para utilização em trabalhos acadêmicos, cite este repositório e as referências utilizadas pelo projeto.
+> **AuraSense é um projeto de pesquisa aplicada em evolução.**
+>
+> O objetivo é explorar o pipeline completo — da aquisição do sinal e processamento físico até a classificação por Machine Learning e inferência em tempo real.
 
 ---
 
-## Autor
+## Status
+
+🟡 **Em desenvolvimento — pipeline RSSI funcional + evolução para CSI.** Validação inicial com dados reais em ambiente doméstico (91,7% de acurácia na detecção de movimento com RSSI); integração de CSI via ESP32 em andamento.
+
+---
+
+## 🤖 Autor
 
 **Yuri Fernando Dubbern**
 
-Engenharia Elétrica · Ciência da Computação · Processamento de Sinais · Machine Learning · IoT
+Engenharia Elétrica · Ciência da Computação · Inteligência Artificial ·
+Sistemas Embarcados · Projeto de Hardware · Pesquisa e Desenvolvimento
 
 [LinkedIn](https://www.linkedin.com/in/yuridubbern) · [GitHub](https://github.com/Yuri-Fernando) · [Lattes](http://lattes.cnpq.br/7151392692642166) · [Linktree](https://linktr.ee/yuri.f.dubbern)
 
 ---
 
-> **AuraSense é um projeto de pesquisa aplicada em evolução.**
->
-> O objetivo é explorar o pipeline completo — da aquisição do sinal e processamento físico até a classificação por Machine Learning e inferência em tempo real.
+## Licença
+
+Sem licença definida no repositório; todos os direitos reservados ao autor. (A versão anterior deste README citava "MIT License — uso livre para pesquisa e portfólio", mas não há arquivo `LICENSE` no repositório.)
+
+Para utilização em trabalhos acadêmicos, cite este repositório e as referências utilizadas pelo projeto.
