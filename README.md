@@ -33,22 +33,17 @@ O projeto investiga como alterações na propagação do sinal WiFi provocadas p
 
 O pipeline foi estruturado de ponta a ponta:
 
-```text
-WiFi Signal
-    ↓
-RSSI / CSI
-    ↓
-Signal Collection
-    ↓
-Digital Filtering
-    ↓
-Sliding Windows
-    ↓
-Feature Engineering
-    ↓
-Machine Learning
-    ↓
-Real-Time Inference
+```mermaid
+flowchart TB
+    n1["WiFi Signal"]
+    n2["RSSI / CSI"]
+    n3["Signal Collection"]
+    n4["Digital Filtering"]
+    n5["Sliding Windows"]
+    n6["Feature Engineering"]
+    n7["Machine Learning"]
+    n8["Real-Time Inference"]
+    n1 --> n2 --> n3 --> n4 --> n5 --> n6 --> n7 --> n8
 ```
 
 ---
@@ -151,26 +146,29 @@ Essa separação também aparece na arquitetura do RuView, que utiliza RSSI como
 
 O AuraSense está dividido em cinco camadas:
 
-```text
-┌─────────────────────────────────────────────────────────┐
-│                      AuraSense                          │
-├─────────────────┬───────────────────────────────────────┤
-│ CAMADA 1        │ Coleta de Sinal                       │
-│ collection/     │ RSSI / CSI / DataSource              │
-├─────────────────┼───────────────────────────────────────┤
-│ CAMADA 2        │ Pré-processamento                     │
-│ preprocessing/  │ limpeza / filtros / windowing       │
-├─────────────────┼───────────────────────────────────────┤
-│ CAMADA 3        │ Feature Engineering                   │
-│ features/       │ estatísticas / espectrais / temporais│
-├─────────────────┼───────────────────────────────────────┤
-│ CAMADA 4        │ Machine Learning                      │
-│ models/         │ baseline / RF / GBM                  │
-├─────────────────┼───────────────────────────────────────┤
-│ CAMADA 5        │ Inferência                            │
-│ inference/      │ realtime engine / callbacks          │
-└─────────────────┴───────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph aura["AuraSense"]
+        c1["Camada 1 · Coleta de Sinal<br/>collection/"]
+        c2["Camada 2 · Pré-processamento<br/>preprocessing/"]
+        c3["Camada 3 · Feature Engineering<br/>features/"]
+        c4["Camada 4 · Machine Learning<br/>models/"]
+        c5["Camada 5 · Inferência<br/>inference/"]
+    end
+    c1 --> c2
+    c2 --> c3
+    c3 --> c4
+    c4 --> c5
 ```
+
+| Camada | Pasta | Conteúdo |
+|---|---|---|
+| 1 · Coleta de Sinal | `collection/` | RSSI / CSI / DataSource |
+| 2 · Pré-processamento | `preprocessing/` | limpeza / filtros / windowing |
+| 3 · Feature Engineering | `features/` | estatísticas / espectrais / temporais |
+| 4 · Machine Learning | `models/` | baseline / RF / GBM |
+| 5 · Inferência | `inference/` | realtime engine / callbacks |
+
 
 A arquitetura foi desenhada para permitir a substituição da fonte de sensing mantendo as etapas downstream do pipeline.
 
@@ -180,30 +178,26 @@ A arquitetura foi desenhada para permitir a substituição da fonte de sensing m
 
 ### RSSI — disponível atualmente
 
-```text
-PC / Laptop WiFi
-       ↓
-Windows netsh
-       ↓
-RSSI
-       ↓
-AuraSense Pipeline
+```mermaid
+flowchart LR
+    n1["PC / Laptop WiFi"]
+    n2["Windows netsh"]
+    n3["RSSI"]
+    n4["AuraSense Pipeline"]
+    n1 --> n2 --> n3 --> n4
 ```
 
 ### CSI — em desenvolvimento
 
-```text
-ESP32 #1
-   ↓
-WiFi transmission
-   ↓
-ESP32 #2
-   ↓
-CSI extraction
-   ↓
-Serial / CSV
-   ↓
-AuraSense Pipeline
+```mermaid
+flowchart TB
+    n1["ESP32 #1"]
+    n2["WiFi transmission"]
+    n3["ESP32 #2"]
+    n4["CSI extraction"]
+    n5["Serial / CSV"]
+    n6["AuraSense Pipeline"]
+    n1 --> n2 --> n3 --> n4 --> n5 --> n6
 ```
 
 O módulo ESP32 já possui firmware TX/RX e uma bridge serial documentados, permitindo evoluir a aquisição sem alterar as demais camadas do pipeline.
@@ -260,20 +254,16 @@ O pipeline atual utiliza filtros digitais para reduzir ruído e destacar compone
 
 ### Etapas
 
-```text
-Raw Signal
-    ↓
-Outlier Removal
-    ↓
-Butterworth Low-Pass
-    ↓
-Savitzky-Golay
-    ↓
-Variance Analysis
-    ↓
-Sliding Window
-    ↓
-FFT / Feature Extraction
+```mermaid
+flowchart TB
+    n1["Raw Signal"]
+    n2["Outlier Removal"]
+    n3["Butterworth Low-Pass"]
+    n4["Savitzky-Golay"]
+    n5["Variance Analysis"]
+    n6["Sliding Window"]
+    n7["FFT / Feature Extraction"]
+    n1 --> n2 --> n3 --> n4 --> n5 --> n6 --> n7
 ```
 
 ### Componentes utilizadas
