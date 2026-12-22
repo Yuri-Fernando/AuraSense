@@ -35,15 +35,17 @@ O pipeline foi estruturado de ponta a ponta:
 
 ```mermaid
 flowchart TB
-    n1["WiFi Signal"]
-    n2["RSSI / CSI"]
-    n3["Signal Collection"]
-    n4["Digital Filtering"]
-    n5["Sliding Windows"]
-    n6["Feature Engineering"]
-    n7["Machine Learning"]
-    n8["Real-Time Inference"]
-    n1 --> n2 --> n3 --> n4 --> n5 --> n6 --> n7 --> n8
+    subgraph R1[" "]
+        direction LR
+        n1["WiFi Signal"] --> n2["RSSI / CSI"] --> n3["Signal Collection"] --> n4["Digital Filtering"]
+    end
+    subgraph R2[" "]
+        direction LR
+        n5["Sliding Windows"] --> n6["Feature Engineering"] --> n7["Machine Learning"] --> n8["Real-Time Inference"]
+    end
+    R1 --> R2
+    style R1 fill:none,stroke:none
+    style R2 fill:none,stroke:none
 ```
 
 ---
@@ -149,16 +151,13 @@ O AuraSense está dividido em cinco camadas:
 ```mermaid
 flowchart TB
     subgraph aura["AuraSense"]
+        direction LR
         c1["Camada 1 · Coleta de Sinal<br/>collection/"]
         c2["Camada 2 · Pré-processamento<br/>preprocessing/"]
         c3["Camada 3 · Feature Engineering<br/>features/"]
         c4["Camada 4 · Machine Learning<br/>models/"]
         c5["Camada 5 · Inferência<br/>inference/"]
     end
-    c1 --> c2
-    c2 --> c3
-    c3 --> c4
-    c4 --> c5
 ```
 
 | Camada | Pasta | Conteúdo |
@@ -190,14 +189,8 @@ flowchart LR
 ### CSI — em desenvolvimento
 
 ```mermaid
-flowchart TB
-    n1["ESP32 #1"]
-    n2["WiFi transmission"]
-    n3["ESP32 #2"]
-    n4["CSI extraction"]
-    n5["Serial / CSV"]
-    n6["AuraSense Pipeline"]
-    n1 --> n2 --> n3 --> n4 --> n5 --> n6
+flowchart LR
+    n1["ESP32 #1"] --> n2["WiFi transmission"] --> n3["ESP32 #2"] --> n4["CSI extraction"] --> n5["Serial / CSV"] --> n6["AuraSense Pipeline"]
 ```
 
 O módulo ESP32 já possui firmware TX/RX e uma bridge serial documentados, permitindo evoluir a aquisição sem alterar as demais camadas do pipeline.
@@ -256,14 +249,17 @@ O pipeline atual utiliza filtros digitais para reduzir ruído e destacar compone
 
 ```mermaid
 flowchart TB
-    n1["Raw Signal"]
-    n2["Outlier Removal"]
-    n3["Butterworth Low-Pass"]
-    n4["Savitzky-Golay"]
-    n5["Variance Analysis"]
-    n6["Sliding Window"]
-    n7["FFT / Feature Extraction"]
-    n1 --> n2 --> n3 --> n4 --> n5 --> n6 --> n7
+    subgraph R1[" "]
+        direction LR
+        n1["Raw Signal"] --> n2["Outlier Removal"] --> n3["Butterworth Low-Pass"] --> n4["Savitzky-Golay"]
+    end
+    subgraph R2[" "]
+        direction LR
+        n5["Variance Analysis"] --> n6["Sliding Window"] --> n7["FFT / Feature Extraction"]
+    end
+    R1 --> R2
+    style R1 fill:none,stroke:none
+    style R2 fill:none,stroke:none
 ```
 
 ### Componentes utilizadas
@@ -280,63 +276,22 @@ flowchart TB
 
 ```text
 AuraSense/
-│
-├── notebooks/
-│   ├── 01_coleta_v2.ipynb
-│   ├── 01_coleta_rssi.ipynb
-│   ├── 02_processamento_sinal.ipynb
-│   ├── 03_features_e_modelos.ipynb
-│   └── 04_inferencia_realtime.ipynb
-│
 ├── src/
-│   ├── collection/
-│   │   ├── base_collector.py
-│   │   ├── rssi_scanner.py
-│   │   ├── rssi_scanner_v2.py
-│   │   └── esp32_collector.py
-│   │
-│   ├── preprocessing/
-│   │   ├── cleaner.py
-│   │   ├── filters.py
-│   │   └── windowing.py
-│   │
-│   ├── features/
-│   │   ├── statistical.py
-│   │   ├── spectral.py
-│   │   ├── temporal.py
-│   │   └── pipeline.py
-│   │
-│   ├── models/
-│   │   ├── baseline.py
-│   │   └── classical.py
-│   │
-│   └── inference/
-│       └── realtime_engine.py
-│
+│   ├── collection/         # coletores RSSI (scanner v1/v2) e ESP32
+│   ├── preprocessing/      # limpeza, filtros e janelamento
+│   ├── features/           # features estatísticas, espectrais e temporais + pipeline
+│   ├── models/             # baseline e modelos clássicos · saved/ (fora do git)
+│   └── inference/          # motor de inferência em tempo real
 ├── esp32_module/
-│   ├── firmware/
-│   │   ├── tx/
-│   │   └── rx/
-│   └── bridge/
-│       └── serial_bridge.py
-│
-├── data/
-│   ├── raw/
-│   └── processed/
-│
-├── docs/
-│   ├── teoria_csi_rssi.md
-│   ├── calibracao.md
-│   ├── referencias.md
-│   ├── por_que_rssi_puro_nao_funciona.md
-│   └── wifi_sensing_deep_dive.md
-│
-├── requirements.txt
-├── environment.yml
-└── README.md
+│   ├── firmware/           # tx/ e rx/ de CSI (.ino)
+│   └── bridge/             # ponte serial ESP32 → Python
+├── notebooks/              # 01 coleta · 02 sinal · 03 features e modelos · 04 tempo real
+├── docs/                   # teoria CSI/RSSI, calibração, limites do RSSI, referências
+├── marketing/              # rascunhos de posts sobre o projeto
+└── requirements.txt · README_v2.md · LICENSE · README.md
 ```
 
-A estrutura atual separa aquisição, processamento, features, modelos e inferência, além de manter o módulo ESP32 isolado da aplicação principal.
+Não versionado (ver [`.gitignore`](.gitignore)): dados coletados (`data/raw/`, `data/processed/`), modelos treinados (`src/models/saved/*.pkl`, `*.pt`), `.env`, caches Python, ambientes virtuais e logs.
 
 ---
 
