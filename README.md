@@ -152,11 +152,7 @@ O AuraSense está dividido em cinco camadas:
 flowchart TB
     subgraph aura["AuraSense"]
         direction LR
-        c1["Camada 1 · Coleta de Sinal<br/>collection/"]
-        c2["Camada 2 · Pré-processamento<br/>preprocessing/"]
-        c3["Camada 3 · Feature Engineering<br/>features/"]
-        c4["Camada 4 · Machine Learning<br/>models/"]
-        c5["Camada 5 · Inferência<br/>inference/"]
+        c1["Camada 1 · Coleta de Sinal<br/>collection/"] ~~~ c2["Camada 2 · Pré-processamento<br/>preprocessing/"] ~~~ c3["Camada 3 · Feature Engineering<br/>features/"] ~~~ c4["Camada 4 · Machine Learning<br/>models/"] ~~~ c5["Camada 5 · Inferência<br/>inference/"]
     end
 ```
 
